@@ -1,0 +1,46 @@
+{
+  "name": "czh-web-portal-backend",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/apps/web-api/main.js",
+  "scripts": {
+    "start": "node src/apps/web-api/main.js",
+    "start:prod": "node dist/apps/web-api.js",
+    "build": "npx esbuild ./src/apps/web-api/main.js --bundle --platform=node --packages=external --outfile=dist/apps/web-api.js",
+    "test": "node --test src/domains/web/**/*.test.js src/platform/ai/*.test.js",
+    "test:excel-ai": "node --test src/domains/web/classification/*.test.js src/domains/web/requests/*.test.js src/domains/web/imports/*.test.js",
+    "test:ai-platform": "node --test src/platform/ai/*.test.js",
+    "eval:tnved": "node scripts/evaluate-tnved-recognition.js",
+    "rebuild:tnved-precedents": "node scripts/rebuild-tnved-precedent-index.js",
+    "db:generate": "npx prisma generate",
+    "db:migrate": "npx prisma migrate dev",
+    "db:deploy": "npx prisma migrate deploy",
+    "web:admin": "node scripts/create-web-admin.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.78.0",
+    "@google/generative-ai": "^0.24.1",
+    "@prisma/client": "5.7.0",
+    "axios": "^1.13.2",
+    "cheerio": "^1.1.2",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "exceljs": "^4.4.0",
+    "express": "^4.18.2",
+    "form-data": "^4.0.5",
+    "imghash": "^1.1.2",
+    "ioredis": "^5.9.3",
+    "jsonwebtoken": "^9.0.3",
+    "minio": "^8.0.7",
+    "multer": "^2.0.2",
+    "openai": "^6.16.0",
+    "prisma": "5.7.0",
+    "sharp": "^0.34.5",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3",
+    "uuid": "^13.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1"
+  }
+}

@@ -1,0 +1,59 @@
+[
+  {
+    "id":90,
+    "fileName":"SLM19-014",
+    "origFileName":"Копия 卡航29车箱单(1).xlsx",
+    "fileUrl":"/czh-uploads/requests/1777100472153-617122081.xlsx",
+    "comment":"",
+    "status":"AI_PROCESSED",
+    "priority":"ORDER",
+    "clientId":null,
+    "workerId":2,
+    "authorId":1,
+    "createdAt":"2026-04-25T07:01:10.142Z",
+    "updatedAt":"2026-04-26T03:06:36.729Z",
+    "client":null,
+    "worker": {
+      "firstName":"Данияр",
+      "lastName":""
+    },
+    "author": {
+      "firstName":"Павел",
+      "lastName":""
+    },
+    "collaborators": [
+      {
+        "id":4,
+        "firstName":"Жазира",
+        "lastName":"",
+        "photoUrl":null
+      },
+      {
+        "id":7,
+        "firstName":"Рашид",
+        "lastName":"",
+        "photoUrl":null
+      },
+      {
+        "id":6,
+        "firstName":"Айнура",
+        "lastName":"",
+        "photoUrl":null
+      }
+    ],
+    
+    "itemStats": {
+      "TOTAL":54,
+      "NEW":0,
+      "INACTIVE":24,
+      "AI_PROCESSING":0,
+      "AI_PROCESSED":0,
+      "AI_LINKED":0,
+      "REVIEWED":2,
+      "DOUBTFUL":2,
+      "VERIFIED":22,
+      "PROBLEM":4
+    }
+  },
+  {
+    "id":89,"fileName":"SLM19-013","origFileName":"Копия 卡航30车箱单(5).xlsx","fileUrl":"/czh-uploads/requests/1777099809065-750774790.xlsx","comment":"","status":"AI_PROCESSED","priority":"EXTRA","clientId":null,"workerId":2,"authorId":1,"createdAt":"2026-04-25T06:50:08.281Z","updatedAt":"2026-04-26T04:11:35.209Z","client":null,"worker":{"firstName":"Данияр","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[{"id":4,"firstName":"Жазира","lastName":"","photoUrl":null},{"id":7,"firstName":"Рашид","lastName":"","photoUrl":null},{"id":6,"firstName":"Айнура","lastName":"","photoUrl":null}],"itemStats":{"TOTAL":21,"NEW":0,"INACTIVE":10,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":0,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":9,"PROBLEM":2}},{"id":88,"fileName":"SLM19-012","origFileName":"卡航28车箱单.xlsx","fileUrl":"/czh-uploads/requests/1777021934488-58279079.xlsx","comment":"","status":"DONE","priority":"ORDER","clientId":null,"workerId":7,"authorId":1,"createdAt":"2026-04-24T09:12:07.688Z","updatedAt":"2026-04-26T04:11:50.396Z","client":null,"worker":{"firstName":"Рашид","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[],"itemStats":{"TOTAL":106,"NEW":0,"INACTIVE":0,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":0,"REVIEWED":1,"DOUBTFUL":0,"VERIFIED":74,"PROBLEM":31}},{"id":84,"fileName":"SLM19-011","origFileName":"卡航 27 (2) 车箱单.xlsx","fileUrl":"/czh-uploads/requests/1776934231988-184121547.xlsx","comment":"","status":"DONE","priority":"EXTRA","clientId":null,"workerId":1,"authorId":1,"createdAt":"2026-04-23T08:49:59.536Z","updatedAt":"2026-04-25T07:34:57.922Z","client":null,"worker":{"firstName":"Павел","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[],"itemStats":{"TOTAL":94,"NEW":0,"INACTIVE":66,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":4,"REVIEWED":22,"DOUBTFUL":0,"VERIFIED":2,"PROBLEM":0}},{"id":81,"fileName":"809-2645 РФ.xlsx","origFileName":"Копия QGLF-2645 预配单确认 РФ.xlsx","fileUrl":"/czh-uploads/requests/1776929363132-40423638.xlsx","comment":"","status":"READY","priority":"EXTRA","clientId":null,"workerId":4,"authorId":1,"createdAt":"2026-04-23T07:28:58.341Z","updatedAt":"2026-04-26T06:37:28.145Z","client":null,"worker":{"firstName":"Жазира","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[{"id":4,"firstName":"Жазира","lastName":"","photoUrl":null}],"itemStats":{"TOTAL":105,"NEW":0,"INACTIVE":38,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":34,"REVIEWED":1,"DOUBTFUL":1,"VERIFIED":30,"PROBLEM":1}},{"id":80,"fileName":"T809-19","origFileName":"Копия QGLF-2644 预配单确认 РФ.xlsx","fileUrl":"/czh-uploads/requests/1776925375708-10438653.xlsx","comment":"","status":"READY","priority":"EXTRA","clientId":null,"workerId":1,"authorId":1,"createdAt":"2026-04-23T06:22:37.811Z","updatedAt":"2026-04-26T07:43:37.658Z","client":null,"worker":{"firstName":"Павел","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[],"itemStats":{"TOTAL":86,"NEW":0,"INACTIVE":47,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":28,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":11,"PROBLEM":0}},{"id":79,"fileName":"SLM19-010","origFileName":"卡航26车箱单-026ASC01-72AFV01.xlsx","fileUrl":"/czh-uploads/requests/1776868737236-586480567.xlsx","comment":"","status":"DONE","priority":"EXTRA","clientId":null,"workerId":2,"authorId":1,"createdAt":"2026-04-22T14:38:54.434Z","updatedAt":"2026-04-23T10:03:20.241Z","client":null,"worker":{"firstName":"Данияр","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[],"itemStats":{"TOTAL":61,"NEW":0,"INACTIVE":36,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":0,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":24,"PROBLEM":1}},{"id":78,"fileName":"SLM19-009","origFileName":"卡航24车箱单.xlsx","fileUrl":"/czh-uploads/requests/1776852434082-120628504.xlsx","comment":"","status":"DONE","priority":"ORDER","clientId":null,"workerId":1,"authorId":1,"createdAt":"2026-04-22T10:07:12.527Z","updatedAt":"2026-04-23T07:19:54.905Z","client":null,"worker":{"firstName":"Павел","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[],"itemStats":{"TOTAL":36,"NEW":0,"INACTIVE":9,"AI_PROCESSING":0,"AI_PROCESSED":2,"AI_LINKED":14,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":11,"PROBLEM":0}},{"id":77,"fileName":"T809-19","origFileName":"BOBO-2632 РФ.xlsx","fileUrl":"/czh-uploads/requests/1776852398949-764159783.xlsx","comment":"","status":"DONE","priority":"ORDER","clientId":null,"workerId":1,"authorId":1,"createdAt":"2026-04-22T10:06:32.000Z","updatedAt":"2026-04-26T03:09:17.423Z","client":null,"worker":{"firstName":"Павел","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[{"id":4,"firstName":"Жазира","lastName":"","photoUrl":null}],"itemStats":{"TOTAL":243,"NEW":1,"INACTIVE":167,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":0,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":48,"PROBLEM":27}},{"id":75,"fileName":"SLM19-008","origFileName":"卡航23车箱单-50600MBA-506118BA.xlsx","fileUrl":"/czh-uploads/requests/1776838422080-1637465.xlsx","comment":"","status":"DONE","priority":"ORDER","clientId":null,"workerId":1,"authorId":1,"createdAt":"2026-04-22T06:13:38.890Z","updatedAt":"2026-04-22T15:31:05.397Z","client":null,"worker":{"firstName":"Павел","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[{"id":2,"firstName":"Данияр","lastName":"","photoUrl":null}],"itemStats":{"TOTAL":85,"NEW":2,"INACTIVE":31,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":0,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":49,"PROBLEM":3}},{"id":68,"fileName":"QGLF-2643","origFileName":"QGLF-2643 预配单确认.xlsx","fileUrl":"/czh-uploads/requests/1776662795226-840543875.xlsx","comment":"","status":"DONE","priority":"ORDER","clientId":null,"workerId":1,"authorId":1,"createdAt":"2026-04-20T05:26:29.363Z","updatedAt":"2026-04-21T16:09:14.751Z","client":null,"worker":{"firstName":"Павел","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[{"id":4,"firstName":"Жазира","lastName":"","photoUrl":null},{"id":2,"firstName":"Данияр","lastName":"","photoUrl":null},{"id":6,"firstName":"Айнура","lastName":"","photoUrl":null}],"itemStats":{"TOTAL":242,"NEW":0,"INACTIVE":159,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":0,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":75,"PROBLEM":8}},{"id":67,"fileName":"BOBO-2631","origFileName":"Копия BOBO-2631 预配单确认.xlsx","fileUrl":"/czh-uploads/requests/1776661966196-950730843.xlsx","comment":"","status":"DONE","priority":"ORDER","clientId":null,"workerId":4,"authorId":1,"createdAt":"2026-04-20T05:12:40.295Z","updatedAt":"2026-04-21T16:09:28.735Z","client":null,"worker":{"firstName":"Жазира","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[{"id":3,"firstName":"Ернар","lastName":"","photoUrl":null},{"id":6,"firstName":"Айнура","lastName":"","photoUrl":null}],"itemStats":{"TOTAL":201,"NEW":0,"INACTIVE":130,"AI_PROCESSING":0,"AI_PROCESSED":0,"AI_LINKED":0,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":63,"PROBLEM":8}},{"id":62,"fileName":"国外 Нуржолы BOBO-2625 40S262BA-409934BA.xlsx","origFileName":"国外 Нуржолы BOBO-2625 40S262BA-409934BA.xlsx","fileUrl":"/czh-uploads/requests/1776307967691-68334500.xlsx","comment":"","status":"DONE","priority":"ORDER","clientId":null,"workerId":1,"authorId":1,"createdAt":"2026-04-16T02:49:21.731Z","updatedAt":"2026-04-17T04:42:53.906Z","client":null,"worker":{"firstName":"Павел","lastName":""},"author":{"firstName":"Павел","lastName":""},"collaborators":[],"itemStats":{"TOTAL":231,"NEW":0,"INACTIVE":0,"AI_PROCESSING":0,"AI_PROCESSED":1,"AI_LINKED":228,"REVIEWED":0,"DOUBTFUL":0,"VERIFIED":0,"PROBLEM":0}}]

@@ -1,0 +1,99 @@
+.photo-cluster {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  cursor: pointer;
+}
+
+.photo-main {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #dee2e6;
+  z-index: 2;
+  position: relative;
+}
+
+/* Иконка увеличения */
+.photo-expand {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 4;
+
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+
+  background: rgba(0,0,0,.75);
+  color: white;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Яркий бейдж */
+.photo-badge {
+  position: absolute;
+  bottom: -6px;
+  right: -6px;
+  z-index: 4;
+
+  background: #ff3b30;
+  color: white;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  padding: 3px 6px;
+  border-radius: 999px;
+
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+
+/* Всплывающие фото */
+.photo-float {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 6px;
+
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  z-index: 1;
+
+  box-shadow: 0 4px 10px rgba(0,0,0,.25);
+
+  transition:
+    transform 0.35s cubic-bezier(.22,1,.36,1),
+    opacity 0.2s ease;
+}
+
+.photo-cluster:hover .photo-float {
+  opacity: 1;
+  transform:
+    translate(calc(-50% + var(--x)), calc(-50% + var(--y)))
+    scale(1.05);
+}
+
+.photo-cluster:hover {
+  z-index: 10;
+}
+
+/* Пусто */
+.photo-empty {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  background: #f1f3f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #adb5bd;
+}

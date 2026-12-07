@@ -1,0 +1,113 @@
+services:
+  db:
+    image: pgvector/pgvector:pg15
+    container_name: web_portal_db_${ENV_NAME:-dev}
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-web_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-web_password}
+      POSTGRES_DB: ${POSTGRES_DB:-web_portal}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-web_user} -d ${POSTGRES_DB:-web_portal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:alpine
+    container_name: web_portal_redis_${ENV_NAME:-dev}
+    restart: always
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - redis_data:/data
+
+  db-migrate:
+    image: web-portal-backend:${ENV_NAME:-dev}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: ["npx", "prisma", "migrate", "deploy"]
+    restart: "no"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-web_user}:${POSTGRES_PASSWORD:-web_password}@db:5432/${POSTGRES_DB:-web_portal}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web-api:
+    image: web-portal-backend:${ENV_NAME:-dev}
+    container_name: web_portal_api_${ENV_NAME:-dev}
+    command: ["node", "dist/apps/web-api.js"]
+    restart: always
+    ports:
+      - "${WEB_API_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      WEB_API_PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-web_user}:${POSTGRES_PASSWORD:-web_password}@db:5432/${POSTGRES_DB:-web_portal}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change_me_local_jwt_secret}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      QWEN_API_KEY: ${QWEN_API_KEY:-}
+      MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
+      DEFAULT_AI_MODEL: ${DEFAULT_AI_MODEL:-gemini-2.5-flash}
+      AI_GATEWAY_URL: ${AI_GATEWAY_URL:-}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-}
+      MINIO_PORT: ${MINIO_PORT:-9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-}
+      MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-czh-uploads}
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./uploads:/app/uploads
+
+  frontend:
+    container_name: web_portal_frontend_${ENV_NAME:-dev}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: always
+
+  nginx:
+    image: nginx:alpine
+    container_name: web_portal_nginx_${ENV_NAME:-dev}
+    ports:
+      - "${APP_PORT:-80}:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - web-api
+      - frontend
+
+  adminer:
+    image: adminer
+    container_name: web_portal_adminer_${ENV_NAME:-dev}
+    restart: always
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,0 +1,611 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+  binaryTargets   = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+// ============================================================
+// PUBLIC / AUTH, USERS AND USER SETTINGS
+// ============================================================
+
+// --- РОЛИ ---
+enum Role {
+  ADMIN
+  MANAGER
+  WORKER
+  CLIENT
+}
+
+// --- ПОЛЬЗОВАТЕЛИ ---
+model User {
+  id       Int     @id @default(autoincrement())
+  email    String? @unique
+  password String?
+
+  role Role @default(CLIENT)
+
+  phone              String?   @unique
+  loginCode          String?
+  loginCodeExpiresAt DateTime?
+  loginAttempts      Int       @default(0)
+
+  // Данные для авторизации через Telegram
+  telegramId String? @unique
+  username   String?
+  firstName  String?
+  lastName   String?
+  photoUrl   String?
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Связи
+  requestsOwned        Request[]       @relation("ClientRequests") // Заявки, где я - Клиент (владелец груза)
+  requestsWorked       Request[]       @relation("WorkerRequests") // Заявки, где я - Исполнитель
+  requestsAuthor       Request[]       @relation("AuthorRequests") // Заявки, где я - Автор
+  itemsAsWorker        RequestItem[]   @relation("WorkerItems") // Позиции, которые я прокодировал
+  itemsAsManager       RequestItem[]   @relation("ManagerItems") // Позиции, которые я проверил
+  collaboratedRequests Request[]       @relation("RequestCollaborators")
+  WhatsappConfig       WhatsappConfig?
+  UserSettings         UserSettings?
+}
+
+// ============================================================
+// PUBLIC / REQUESTS, EXCEL IMPORT AND ITEM WORKFLOW
+// ============================================================
+
+// --- ЗАЯВКИ (Импорт из Excel) ---
+model Request {
+  id Int @id @default(autoincrement())
+
+  // Файл
+  fileName     String?
+  origFileName String?
+  fileUrl      String?
+  comment      String?
+  status       String  @default("NEW") // NEW, ASSIGNED, IN_WORK, CHECKING, READY, DONE
+  priority     String  @default("ORDER") //ORDER, HIGH, EXTRA
+
+  // КЛЮЧЕВЫЕ ПОЛЯ РОЛЕЙ:
+
+  // 1. Владелец заявки (Клиент)
+  clientId Int?
+  client   User? @relation("ClientRequests", fields: [clientId], references: [id])
+
+  // 2. Исполнитель (Декларант)
+  workerId Int?
+  worker   User? @relation("WorkerRequests", fields: [workerId], references: [id])
+
+  // 3. Кто физически загрузил файл (Автор)
+  // Это нужно, если Менеджер загружает файл ЗА Клиента.
+  // Если загрузил сам Клиент, то authorId = clientId.
+  authorId Int
+  author   User @relation("AuthorRequests", fields: [authorId], references: [id])
+
+  // 4. Соавторы
+  collaborators User[] @relation("RequestCollaborators")
+
+  items RequestItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- ПОЗИЦИИ ЗАЯВКИ (СТРОКИ EXCEL) ---
+model RequestItem {
+  id Int @id @default(autoincrement())
+
+  // --- СВЯЗЬ С ЗАЯВКОЙ ---
+  requestId Int
+  request   Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  sortOrder Int     @default(0)
+  rowNumber Int? // <-- Добавляем это поле (Номер строки в Excel)
+
+  // ============================================================
+  // БЛОК 1: ДАННЫЕ ОТ КЛИЕНТА (ИЗ ФАЙЛА/ИНВОЙСА)
+  // ============================================================
+  // Эти поля заполняются при импорте Excel и Сплиттинге.
+  // Они могут отличаться от официальных названий.
+
+  invoiceName         String? // Наименование из инвойса (бывшее field 'name')
+  invoiceOriginalName String? // Кит. наименование из инвойса
+
+  quantity Float? // Кол-во (штук) по инвойсу
+  weight   Float? // Вес БРУТТО/Грязный (из инвойса/взвешивания)
+  seats    Int?   @default(0) // Места
+
+  // Фотографии конкретно этой поставки (склад, брак)
+  photos String[] @default([])
+
+  // Логика сплиттинга (ID группы)
+  groupId    String? @db.Uuid
+  // Флаг: является ли позиция сборной
+  isCombined Boolean @default(false)
+  cheap      Boolean @default(false)
+
+  // ============================================================
+  // БЛОК 2: СВЯЗЬ С БАЗОЙ ЗНАНИЙ
+  // ============================================================
+  // Мягкая ссылка для аналитики ("Сколько раз возили этот товар?")
+  // Если товар удалят из базы, ссылка станет null, но данные ниже останутся.
+  productId Int?
+  product   ProductReference? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  // ============================================================
+  // БЛОК 3: СНАПШОТ ТОВАРА (КОПИЯ ИЗ ProductReference)
+  // ============================================================
+  // Эти поля заполняются в момент привязки товара.
+  // Если справочник изменится, здесь данные останутся старыми (архивными).
+
+  // Идентификация
+  article      String? // Артикул
+  model        String? // Модель
+  productName  String? // Официальное наименование (RU)
+  originalName String? // Официальное наименование (CN/EN)
+  manufacturer String? // Производитель
+  trademark    String? // Торговая марка
+
+  // Таможенные данные
+  tnvedCode      String? // Код ТН ВЭД
+  additionalCode String? // Доп. код
+  description31  String? @db.Text // Описание (Гр. 31)
+  marking        String? // Маркировка
+
+  // Физика (Эталонная)
+  netWeightPerPiece Float? // Вес НЕТТО 1 шт (из справочника)
+  // totalNetWeight можно будет вычислить: quantity * netWeightPerPiece
+
+  // ============================================================
+  // БЛОК 4: СНАПШОТ ДОКУМЕНТОВ (РАЗРЕШИТЕЛЬНАЯ)
+  // ============================================================
+  // Сертификат Соответствия (СС)
+  ccNumber   String?
+  //ccCert         Certificate? @relation("RequestCC", fields: [ccNumber], references: [number], onDelete: SetNull, onUpdate: Cascade)   
+  ccDateFrom DateTime?
+  ccDateTo   DateTime?
+
+  // Декларация Соответствия (ДС)
+  dcNumber   String?
+  //dcCert         Certificate? @relation("RequestDC", fields: [dcNumber], references: [number], onDelete: SetNull, onUpdate: Cascade)
+  dcDateFrom DateTime?
+  dcDateTo   DateTime?
+
+  // Свидетельство о гос. регистрации (СГР)
+  sgrNumber   String?
+  sgrDateFrom DateTime?
+  sgrDateTo   DateTime?
+
+  // ============================================================
+  // СИСТЕМНЫЕ ПОЛЯ
+  // ============================================================
+  // Исполнитель (Декларант, который подобрал код для этой строки)
+  workerId Int?
+  worker   User? @relation("WorkerItems", fields: [workerId], references: [id])
+
+  // Проверяющий (Менеджер, который утвердил эту строку)
+  managerId Int?
+  manager   User? @relation("ManagerItems", fields: [managerId], references: [id])
+
+  // Статус позиции
+  status    String   @default("NEW")
+  updatedAt DateTime @updatedAt
+
+  // Комментарии к позиции
+  comment    String?
+  history    Json                 @default("[]")
+  historyLog RequestItemHistory[]
+}
+
+// --- ИСТОРИЯ ИЗМЕНЕНИЙ ПОЗИЦИИ ---
+model RequestItemHistory {
+  id Int @id @default(autoincrement()) // 1. Автоинкремент
+
+  itemId Int? // 2. Сделали необязательным (?)
+  item   RequestItem? @relation(fields: [itemId], references: [id], onDelete: SetNull) // 3. Установили SetNull
+
+  actor     String // "AI", "MANAGER"
+  actorName String?
+  type      String // "STATUS_CHANGE"
+  title     String?
+  content   String
+  payload   Json? // Тут храним tnvedCode, confidence и т.д.
+
+  createdAt DateTime @default(now())
+}
+
+// ============================================================
+// PUBLIC / KNOWLEDGE BASE, TН ВЭД AND AI CACHE
+// ============================================================
+
+// --- БАЗА ЗНАНИЙ (прокодированные позиции) ---
+model ProductReference {
+  id Int @id @default(autoincrement())
+
+  // Основные данные
+  chineseName    String? // Китай
+  additionalCode String? // Доп код
+  article        String? // Артикул
+  model          String? // Модель
+  tnvedCode      String? // Код ТН ВЭД
+  name           String? // Наименование
+  description31  String? // 31 (Описание гр. 31)
+  marking        String? // Маркировка
+  trademark      String? // ТМ
+  manufacturer   String? // Производитель
+
+  // Результат обработки ИИ
+  cleanName String?
+
+  // Сертификаты (СС - Сертификат Соответствия)
+  ccNumber   String? // Выступает как Foreign Key
+  //ccCertificate   Certificate? @relation("ProductCC", fields: [ccNumber], references: [number])
+  ccDateFrom DateTime? // СС от (можно удалить в будущем)
+  ccDateTo   DateTime? // СС до (можно удалить в будущем)
+
+  // Декларации (ДС - Декларация Соответствия)
+  dcNumber   String? // Выступает как Foreign Key
+  //dcCertificate   Certificate? @relation("ProductDC", fields: [dcNumber], references: [number])
+  dcDateFrom DateTime? // ДС от (можно удалить в будущем)
+  dcDateTo   DateTime? // ДС до (можно удалить в будущем)
+
+  eacSign String? // ЕАК/РСТ
+
+  // Числовые данные
+  weightPerPiece Float? // ВЕС 1 ШТУКИ
+  netWeight      Float? // ВЕС НЕТТО
+  quantity       Float? // КОЛ-ВО
+
+  // Метаданные
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Признаки
+  cheap Boolean @default(false)
+
+  // ОБРАТНЫЕ СВЯЗИ
+  requestItems    RequestItem[]
+  tnvedEmbeddings TnvedEmbedding[]
+  aiCaches        AiCache[]
+
+  // Индексы для быстрого поиска
+  @@index([chineseName])
+  @@index([tnvedCode])
+  @@index([article])
+}
+
+// --- ПРИВЯЗКА WHATSAPP ---
+model WhatsappConfig {
+  id Int @id @default(autoincrement())
+
+  // Данные из кабинета Green API
+  apiUrl           String
+  apiMediaUrl      String
+  idInstance       String // Например: "1101823456"
+  apiTokenInstance String // Длинный токен доступа
+
+  // Внешний ключ на пользователя
+  userId Int  @unique // @unique гарантирует связь 1 к 1
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- НАСТРОЙКИ ИИ ---
+model UserSettings {
+  id     Int  @id @default(autoincrement())
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 🔥 ОДНО ПОЛЕ ДЛЯ ВСЕХ КЛЮЧЕЙ
+  // Будет хранить объект: { "openai": "sk-...", "gemini": "AIza...", "anthropic": "..." }
+  apiKeys    Json?   @default("{}")
+  gatewayURL String?
+
+  // === Выбранные модели ===
+  modelVision         String? @default("gemini-2.5-flash")
+  modelNormalization  String? @default("gpt-5-nano")
+  modelClassification String? @default("o3-mini")
+
+  // === Кастомные промпты ===
+  promptVision         String? @db.Text
+  promptNormalization  String? @db.Text
+  promptClassification String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- ШАБЛОНИЗАТОР ИМПОРТА EXCEL-ЗАЯВОК ---
+model ImportTemplate {
+  id        Int      @id @default(autoincrement())
+  signature String   @unique // Хеш заголовков (MD5)
+  name      String? // Например "Шаблон поставщика А"
+  mapping   Json // { "article": 0, "weight": 5 ... }
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// --- ВЕКТОРНАЯ БАЗА КОДОВ ТНВЭД ---
+model TnvedEmbedding {
+  id          Int    @id @default(autoincrement())
+  code        String // Код ТН ВЭД (напр. "8471300000")
+  description String // Текст описания
+
+  // Тип записи: 
+  // 'OFFICIAL' - официальное дерево ТН ВЭД (ваши длинные строки)
+  // 'HISTORY' - пример из классрешений или прошлых деклараций
+  source             String            @default("OFFICIAL")
+  productReferenceId Int?
+  //onDelete: Cascade
+  productReference   ProductReference? @relation(fields: [productReferenceId], references: [id])
+
+  // Тип Unsupported означает, что Prisma не будет пытаться валидировать это поле на уровне JS,
+  // но создаст правильный столбец в базе.
+  embedding Unsupported("vector(1536)")?
+
+  @@map("tnved_embeddings")
+}
+
+// --- СПРАВОЧНИК ОФИЦИАЛЬНЫХ КОДОВ ТНВЭД ---
+model TnvedRaw {
+  code             String   @id @unique // Код товара
+  fullDescription  String // Полная иерархия
+  cleanDescription String?
+  updatedAt        DateTime @updatedAt
+
+  @@map("tnved_raw") // Чтобы в Postgres таблица называлась красиво 'tnved_raw'
+}
+
+// --- ДОПОЛНИТЕЛЬНЫЕ КОДЫ ДЛЯ БЕЛОРУССИИ ---
+model BelarusAdditionalCode {
+  id Int @id @default(autoincrement())
+
+  tnvedCode      String // Родительский код (10 знаков), например "6203110000"
+  additionalCode String // Добавка (4 знака), например "1000"
+  fullCode       String? //@unique Полный код (14 знаков), например "62031100001000"
+
+  description String // Описание ("выкройки одежды...")
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([tnvedCode, additionalCode])
+  @@index([tnvedCode]) // Индекс для быстрого поиска на фронтенде
+  @@map("belarus_additional_codes")
+}
+
+// --- КЭШ ПОИСКОВЫХ ЗАПРОСОВ ---
+model AiCache {
+  // 1. Автоматический ID (Integer)
+  id Int @id @default(autoincrement())
+
+  // Хэш (pHash картинки или sha256 текста). Уникальный, чтобы искать по нему.
+  imageHash String? @unique
+
+  // Текстовое описание от ИИ
+  visualDescription String? @db.Text
+
+  // 2. Поле JSON. 
+  // Prisma сама сделает JSON.stringify/parse. В БД это будет JSONB.
+  metadata Json?
+
+  // Вектор (требует расширения vector в postgresql)
+  embedding Unsupported("vector(1536)")?
+
+  // ID исходного товара (для отладки, чтобы знать, чья это картинка/текст)
+  sourceItemId Int?
+  productId    Int?
+  product      ProductReference? @relation(fields: [productId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+
+  @@index([imageHash])
+  @@map("ai_caches") // Имя таблицы в БД
+}
+
+// ============================================================
+// PUBLIC / CALCULATION ENGINE
+// ============================================================
+
+// 1. Основной профиль расчета
+model CalculationProfile {
+  id            String  @id @default(uuid())
+  name          String
+  isDefault     Boolean @default(false)
+  useExtraGoods Boolean @default(true)
+  region        Region
+
+  // Правила резки веса
+  weightRules WeightReductionRule[]
+
+  // Справочник ИТС
+  itsDictionaryId String
+  itsDictionary   ItsDictionary @relation(fields: [itsDictionaryId], references: [id])
+
+  // ВОТ ЭТО ПОЛЕ НУЖНО ДОБАВИТЬ:
+  calculations CalculationHeader[] // Обратная связь для связи 1:N
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Region {
+  RF
+  RK
+}
+
+// 2. Весовые правила
+model WeightReductionRule {
+  id        String             @id @default(uuid())
+  profileId String
+  profile   CalculationProfile @relation(fields: [profileId], references: [id])
+
+  priority Int @default(0)
+
+  // Диапазон платежа за кг
+  minThreshold Decimal  @default(0) // От (включительно)
+  maxThreshold Decimal? // До (не включительно). null = бесконечность
+
+  reductionPercent Float // На сколько % режем (например, 70)
+
+  @@index([profileId, priority])
+}
+
+// 3. Справочник ИТС (Индикативы)
+model ItsDictionary {
+  id         String               @id @default(uuid())
+  brokerName String // "Брокер Юг", "ФТС Официальный"
+  region     Region // Для какого региона эти цены
+  items      ItsItem[]
+  profiles   CalculationProfile[]
+  updatedAt  DateTime             @updatedAt
+}
+
+model ItsItem {
+  id           String        @id @default(uuid())
+  dictionaryId String
+  dictionary   ItsDictionary @relation(fields: [dictionaryId], references: [id])
+  hscode       String // Код ТН ВЭД (4, 6 или 10 знаков)
+  pricePerKg   Float // Индикатив (цена за кг)
+
+  @@index([dictionaryId, hscode])
+}
+
+// 4. Справочник Налогов (НДС и Сборы)
+model TaxRate {
+  id       String  @id @default(uuid())
+  region   Region
+  hscode   String? // Конкретный код или null для общей ставки
+  dutyRate Float   @default(0) // Добавили ставку пошлины (0.05 = 5%)
+  vatRate  Float // 0.20, 0.16
+  fixedFee Decimal @default(0)
+}
+
+// Изменения в CalculationHeader
+model CalculationHeader {
+  id        String @id @default(uuid())
+  requestId Int
+
+  profileId String
+  // Здесь все остается как было, Prisma теперь увидит пару
+  profile   CalculationProfile @relation(fields: [profileId], references: [id])
+
+  exchangeRate Float    @default(1.0)
+  totalWeight  Decimal?
+  totalDuty    Decimal?
+  totalVat     Decimal?
+
+  items     CalculationItem[]
+  createdAt DateTime          @default(now())
+}
+
+// Изменения в CalculationItem
+model CalculationItem {
+  id                  String            @id @default(uuid())
+  calculationHeaderId String
+  header              CalculationHeader @relation(fields: [calculationHeaderId], references: [id])
+
+  requestItemId Int
+
+  appliedItsPrice Decimal // Цена ИТС
+  appliedDutyRate Float // Сохраняем ставку, которая была на момент расчета
+  appliedVatRate  Float // Сохраняем ставку НДС
+
+  calculatedWeight Decimal
+  dutyAmount       Decimal
+  vatAmount        Decimal
+  paymentPerKg     Decimal
+
+  isManuallyEdited Boolean @default(false)
+}
+
+// ============================================================
+// PUBLIC / CERTIFICATES
+// ============================================================
+
+model Certificate {
+  id         String   @id @default(uuid())
+  fsaId      Int?     @unique
+  number     String   @unique // Именно на это поле ссылается ProductReference
+  issueDate  DateTime
+  endDate    DateTime
+  statusId   Int?
+  statusName String?
+
+  technicalReglaments String? @db.Text
+  applicantName       String
+  manufacterName      String
+  validateType        String
+
+  rawProductData String? @db.Text
+  pdfPath        String?
+
+  updatedAt DateTime @default(now())
+
+  // Существующая связь с продукцией сертификата
+  products CertificateProduct[]
+
+  // 🔥 НОВЫЕ СВЯЗИ: Ссылки на товары из Базы Знаний
+  //productsAsCC        ProductReference[] @relation("ProductCC")
+  //productsAsDC        ProductReference[] @relation("ProductDC")
+  // Обратные связи для RequestItem
+  //requestsAsCC        RequestItem[] @relation("RequestCC")
+  //requestsAsDC        RequestItem[] @relation("RequestDC")
+}
+
+model CertificateProduct {
+  id            String      @id @default(uuid())
+  certificateId String
+  certificate   Certificate @relation(fields: [certificateId], references: [id], onDelete: Cascade)
+
+  // Базовое название (категория или конкретное наименование)
+  productName String @db.Text
+
+  // Храним данные в массивах (нативно для PostgreSQL)
+  tnvedCodes String[] // ["8481805910", "8481805990"]
+  brands     String[] // ["VALTEC", "BOSCH"]
+  models     String[] // ["VRS.123", "VRS.124"]
+  articles   String[] // ["100200", "100201", "100202"]
+  markings   String[] // ["Foshan LTD"]
+
+  originalString String? @db.Text
+
+  // Для быстрого поиска по элементам массивов в Postgres 
+  // (Prisma создаст GIN-индексы под капотом, если использовать сырые запросы, 
+  // но базово индексы на массивы пока не пишутся через @@index, поиск будет работать через встроенные функции)
+}
+
+// ============================================================
+// PUBLIC / RISK PROFILES AND FORBIDDEN POSITIONS
+// ============================================================
+
+model RiskProfile {
+  id    String @id @default(uuid())
+  title String // Название правила (напр. "Санкции ЕС Пакет 11")
+
+  // Правила по кодам (используем массивы для гибкости)
+  tnvedPrefixes String[] // Напр. ["8413", "85431"] - блокирует всё, что начинается на эти цифры
+
+  // Правила по тексту
+  keywords String[] // Напр. ["drone", "радар", "военный"]
+
+  // Семантическое правило (через векторный поиск)
+  semanticDescription String? // Описание смысла запрета
+  embedding           Unsupported("vector(1536)")?
+
+  severity Int    @default(100) // Насколько "опасна" позиция (0-100)
+  action   String @default("BLOCK") // BLOCK, WARN, REVIEW
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
